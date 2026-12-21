@@ -1,0 +1,40 @@
+name: Arrows
+targets:
+  Arrows:
+    type: application
+    platform: iOS
+    deploymentTarget: '17.0'
+    sources:
+      - path: Arrows
+        excludes: [Levels.jsonl]
+      - path: Arrows/Levels.jsonl
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mzaryabuddin1.arrowescape
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: '1'
+        SWIFT_VERSION: '5.0'
+  ArrowsUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: '17.0'
+    sources: [UITests]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.mzaryabuddin1.arrowescape.uitests
+        SWIFT_VERSION: '5.0'
+    dependencies:
+      - target: Arrows
+schemes:
+  Arrows:
+    build:
+      targets:
+        Arrows: all
+    test:
+      targets: [ArrowsUITests]
