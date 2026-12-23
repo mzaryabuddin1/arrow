@@ -28,10 +28,20 @@ val HintBlue = Color(0xFF3FB6F5)
 val ConfettiColors = listOf(Pink, Yellow, Cyan, Color(0xFF7CD65B), Orange, Color(0xFF5B8CFF), Color(0xFFC77DFF))
 
 /** slate body, navy detail, pink, gold */
-private val RegionColors = listOf(Color(0xFF7F8BB0), Navy, Color(0xFFFF6B81), Color(0xFFF29A27))
+/** Each EXTREME level gets its own colour scheme: body, outline, accent, highlight. */
+private val Palettes = listOf(
+    listOf(Color(0xFF7F8BB0), Navy, Color(0xFFFF6B81), Color(0xFFF29A27)),
+    listOf(Color(0xFF2BB3A3), Navy, Color(0xFFFF8A5B), Color(0xFFE5B523)),
+    listOf(Color(0xFF8E7CC3), Color(0xFF2A2D6B), Color(0xFFE0559B), Color(0xFF8FBF2C)),
+    listOf(Color(0xFF4FAF6D), Color(0xFF1F3B2E), Color(0xFFE4572E), Color(0xFFE9A92E)),
+    listOf(Color(0xFF4FA3E0), Color(0xFF14305A), Color(0xFFFF8F3F), Color(0xFFF277A8)),
+    listOf(Color(0xFFA67C52), Color(0xFF3B2A20), Color(0xFFD1495B), Color(0xFF2A9D8F))
+)
 
-fun arrowColor(level: Level, a: ArrowPiece): Color =
-    level.regions?.let { RegionColors[it[a.head.y * level.cols + a.head.x]] } ?: Navy
+fun arrowColor(level: Level, a: ArrowPiece): Color {
+    val pal = Palettes[((level.number / 4 - 1) * 5).coerceAtLeast(0) % Palettes.size]
+    return level.regions?.let { pal[it[a.head.y * level.cols + a.head.x]] } ?: Navy
+}
 
 class Metrics(val cs: Float, val ox: Float, val oy: Float) {
     fun center(c: Cell) = Offset(ox + (c.x + 0.5f) * cs, oy + (c.y + 0.5f) * cs)

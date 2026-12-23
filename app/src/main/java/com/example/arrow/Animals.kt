@@ -93,5 +93,5 @@ object Animals {
     }
 
     /** The first extreme level is the elephant. */
-    val all = listOf(elephant, butterfly, fish, owl)
+    val classic = listOf(elephant, butterfly, fish, owl)
 }

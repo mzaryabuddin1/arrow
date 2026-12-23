@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import kotlinx.coroutines.launch
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -181,6 +182,7 @@ fun GameScreen(levelNo: Int, onCleared: (Int) -> Unit, onNext: () -> Unit, onExi
     val scope = rememberCoroutineScope()
     var zoom by remember(session) { mutableFloatStateOf(1f) }
     var pan by remember(session) { mutableStateOf(Offset.Zero) }
+    var preview by remember(session) { mutableIntStateOf(-1) }
 
     LaunchedEffect(session.won) {
         if (session.won) { onCleared(levelNo); vibrateWin(ctx) }
@@ -233,7 +235,7 @@ fun GameScreen(levelNo: Int, onCleared: (Int) -> Unit, onNext: () -> Unit, onExi
                             }
                         }
                         .pointerInput(session) {
-                            detectTapGestures { off ->
+                            fun hit(off: Offset): Int {
                                 val m = metrics(Size(size.width.toFloat(), size.height.toFloat()), level)
                                 val q = (off - pan) / zoom
                                 var best = -1; var bd = m.cs * 0.62f
@@ -245,11 +247,30 @@ fun GameScreen(levelNo: Int, onCleared: (Int) -> Unit, onNext: () -> Unit, onExi
                                         if (d < bd) { bd = d; best = a.id }
                                     }
                                 }
-                                if (best >= 0) when (session.tap(scope, best)) {
-                                    1 -> vibrateRight(ctx)
-                                    2 -> vibrateWrong(ctx)
-                                }
+                                return best
                             }
+                            detectTapGestures(
+                                // holding an arrow previews its path; releasing never counts as a tap
+                                onLongPress = {},
+                                onPress = { off ->
+                                    val id = hit(off)
+                                    val job = if (id >= 0) scope.launch {
+                                        kotlinx.coroutines.delay(220)
+                                        preview = id
+                                        vibrateRight(ctx)
+                                    } else null
+                                    tryAwaitRelease()
+                                    job?.cancel()
+                                    preview = -1
+                                },
+                                onTap = { off ->
+                                    val best = hit(off)
+                                    if (best >= 0) when (session.tap(scope, best)) {
+                                        1 -> vibrateRight(ctx)
+                                        2 -> vibrateWrong(ctx)
+                                    }
+                                }
+                            )
                         }
                 ) {
                     val m = metrics(size, level)
@@ -258,6 +279,17 @@ fun GameScreen(levelNo: Int, onCleared: (Int) -> Unit, onNext: () -> Unit, onExi
                         scale(zoom, zoom, Offset.Zero)
                     }) {
                         val order = level.arrows.sortedBy { session.states[it.id] }
+                        val pv = if (preview >= 0 && session.states[preview] == 0) level.arrows[preview] else null
+                        val pvRay = pv?.let { level.ray(it) } ?: emptyList()
+                        if (pv != null) {
+                            // plain light-grey guide, drawn under the arrows so none changes colour from the head to past the board edge
+                            val dir = Offset(pv.dir.x.toFloat(), pv.dir.y.toFloat())
+                            val head = m.center(pv.head)
+                            drawLine(
+                                Color.Black.copy(alpha = 0.28f), head, head + dir * (m.cs * (pvRay.size + 3)),
+                                strokeWidth = maxOf(m.cs * 0.1f, 3f), cap = androidx.compose.ui.graphics.StrokeCap.Round
+                            )
+                        }
                         for (a in order) {
                             if (session.states[a.id] == 2) continue
                             val sh = session.shake[a.id].value

@@ -117,7 +117,7 @@ object LevelGenerator {
 
     private fun extremeSpec(n: Int): Spec {
         val k = n / 4 - 1
-        val animal = Animals.all[k % Animals.all.size]
+        val animal = Motifs.pick(k)
         val cols = (46 + k).coerceAtMost(60)
         val rows = (cols * 0.95f).roundToInt()
         val regions = IntArray(cols * rows) { i ->
